@@ -5,6 +5,7 @@ import json
 import os
 import pathlib
 import stat
+import subprocess
 
 import pytest
 
@@ -46,7 +47,22 @@ def stop(root: pathlib.Path, **fields) -> dict:
 
 
 @pytest.fixture
-def druks_repository(repository: conftest.Repository) -> conftest.Repository:
+def gh(monkeypatch, tmp_path):
+    """A fake ``gh`` first on PATH. It finds no pull request until a test gives it a script."""
+    fake = tmp_path / "gh" / "gh"
+    fake.parent.mkdir()
+
+    def write(script: str) -> None:
+        fake.write_text(f"#!/bin/sh\n{script}\n")
+        fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
+
+    write("exit 1")
+    monkeypatch.setenv("PATH", f"{fake.parent}{os.pathsep}{os.environ['PATH']}")
+    return write
+
+
+@pytest.fixture
+def druks_repository(repository: conftest.Repository, gh) -> conftest.Repository:
     """A configured repository on a branch above ``main``, with ``origin/HEAD`` set."""
     repository.configure(["rule-2", "R25"])
     repository.add_tree(conftest.FIXTURES / "delta" / "base")
@@ -172,6 +188,48 @@ def test_the_nudge_runs_once_per_change(druks_repository, no_claude, monkeypatch
     plugin.run(stop(druks_repository.root, stop_hook_active=False))
     assert not plugin.run(stop(druks_repository.root, stop_hook_active=False))
     assert asked == ["origin/main"]
+
+
+def test_a_stacked_branch_is_held_against_its_pull_request_base(druks_repository, no_claude, gh):
+    druks_repository.add_tree(conftest.FIXTURES / "delta" / "head")
+    druks_repository.commit("DRU-1 -- Add notes")
+    druks_repository.git("fetch", "-q", "origin")
+    druks_repository.git("checkout", "-q", "-b", "reader")
+    gh("echo notes")
+    (druks_repository.root / "backend" / "druks" / "reader.py").write_text("x = 1\n")
+    reason = plugin.run(stop(druks_repository.root, stop_hook_active=False))["reason"]
+    assert reason.startswith("druks-house-rules held the change against origin/notes.")
+    assert "module backend.druks.reader" in reason
+    assert "module backend.druks.notes" not in reason
+
+
+@pytest.mark.parametrize(
+    ("script", "timeout"),
+    [("echo gone", 10), ("exec sleep 5", 0.1)],
+    ids=["a base the checkout does not hold", "a gh that hangs"],
+)
+def test_stop_falls_back_to_the_remote_head(
+    druks_repository, no_claude, gh, monkeypatch, script, timeout
+):
+    monkeypatch.setattr("druks_house_rules.checkout.GH_TIMEOUT", timeout)
+    gh(script)
+    (druks_repository.root / "backend" / "druks" / "reader.py").write_text("x = 1\n")
+    reason = plugin.run(stop(druks_repository.root, stop_hook_active=False))["reason"]
+    assert reason.startswith("druks-house-rules held the change against origin/main.")
+
+
+def test_stop_without_gh_falls_back_to_the_remote_head(druks_repository, no_claude, monkeypatch):
+    run = subprocess.run
+
+    def without_gh(command, **options):
+        if command[0] == "gh":
+            raise FileNotFoundError(command[0])
+        return run(command, **options)
+
+    monkeypatch.setattr(subprocess, "run", without_gh)
+    (druks_repository.root / "backend" / "druks" / "reader.py").write_text("x = 1\n")
+    reason = plugin.run(stop(druks_repository.root, stop_hook_active=False))["reason"]
+    assert reason.startswith("druks-house-rules held the change against origin/main.")
 
 
 def test_a_commit_in_another_checkout_passes_from_main(druks_repository, tmp_path):

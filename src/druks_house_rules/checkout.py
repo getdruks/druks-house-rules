@@ -4,6 +4,9 @@ import dataclasses
 import pathlib
 import subprocess
 
+# The Stop hook waits for this call at every stop, so a slow GitHub must not hold it.
+GH_TIMEOUT = 10
+
 
 @dataclasses.dataclass(frozen=True)
 class Commit:
@@ -50,9 +53,28 @@ class Checkout:
         )
         return result.stdout.strip() or None
 
+    def pull_request_base(self) -> str | None:
+        """The base branch of the branch's pull request, or None when ``gh`` names none."""
+        try:
+            result = subprocess.run(
+                ["gh", "pr", "view", "--json", "baseRefName", "--jq", ".baseRefName"],
+                cwd=self.root,
+                capture_output=True,
+                text=True,
+                timeout=GH_TIMEOUT,
+            )
+        except (FileNotFoundError, subprocess.TimeoutExpired):
+            return None
+        return result.stdout.strip() or None
+
     def default_base(self) -> str | None:
-        """The ref a change is held against: the remote head, ``origin/main``, or ``main``."""
-        for ref in ("origin/HEAD", "origin/main", "main"):
+        """The ref a change is held against: the base of the branch's pull request under
+        ``origin``, then the remote head, ``origin/main``, or ``main``."""
+        refs = ["origin/HEAD", "origin/main", "main"]
+        pull_request_base = self.pull_request_base()
+        if pull_request_base:
+            refs.insert(0, f"origin/{pull_request_base}")
+        for ref in refs:
             result = subprocess.run(
                 ["git", "rev-parse", "--abbrev-ref", "--verify", "-q", ref],
                 cwd=self.root,
