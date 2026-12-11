@@ -16,7 +16,6 @@ FILENAME = ".druks/house_rules/config.yml"
 RULES = {
     "R14": "private links",
     "R28": "commits",
-    "R27": "pull request body",
     "rule-3": "guards",
     "rule-2": "truthiness",
     "rule-1": "bare return",

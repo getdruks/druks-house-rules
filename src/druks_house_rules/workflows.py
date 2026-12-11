@@ -1,5 +1,5 @@
-from druks.core.services import Github
 from druks.sandbox import Sandbox
+from druks.services.github import Github
 from druks.workflows import Workflow
 from druks.workspaces import RepoWorkspace
 

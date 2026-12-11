@@ -6,8 +6,8 @@ import subprocess
 from unittest import mock
 
 import pytest
-from druks.core.services import Github
 from druks.prompts import render_prompt
+from druks.services.github import Github
 from druks.testing import run_workflow
 from pydantic import ValidationError
 
