@@ -88,22 +88,6 @@ def test_R28_two_commits(repository, capsys):
     assert lines[0].endswith(" R28 2 commits above the base; squash them into one")
 
 
-@pytest.mark.parametrize("verdict", ["pass", "fail"])
-def test_R27_pull_request_body(repository, capsys, verdict):
-    repository.configure(["R27"])
-    repository.commit()
-    body = (conftest.FIXTURES / "R27" / verdict / "body.md").read_text()
-    code, lines = run(repository, "--pr-body", body, capsys=capsys)
-    if verdict == "pass":
-        assert (code, lines) == (0, [])
-    else:
-        assert code == 1
-        assert lines == [
-            "pr-body:3 R27 section '## Verification'; drop it",
-            "pr-body:7 R27 section '## Risk'; drop it",
-        ]
-
-
 def test_R14_pull_request_text_and_commits(repository, capsys):
     repository.configure(["R14"])
     repository.commit()

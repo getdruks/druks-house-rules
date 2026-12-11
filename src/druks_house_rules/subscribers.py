@@ -3,16 +3,25 @@ from druks.signals import subscribe
 from .workflows import HouseRules
 
 
-@subscribe("pr.opened")
-@subscribe("pr.synchronized")
-@subscribe("pr.edited")
-@subscribe("pr.ready_for_review")
-async def pull_request_head_gets_checked(*, repo: str, pr_number: int, payload: dict) -> None:
+@subscribe("github.pr_opened")
+@subscribe("github.pr_synchronized")
+@subscribe("github.pr_edited")
+@subscribe("github.pr_ready_for_review")
+async def pull_request_head_gets_checked(
+    *,
+    repo: str,
+    pr_number: int,
+    head_sha: str,
+    base_branch: str,
+    title: str,
+    body: str,
+    **_: object,
+) -> None:
     await HouseRules.dispatch(
         repo=repo,
         pr_number=pr_number,
-        head_sha=payload["head_sha"],
-        base_branch=payload["base_branch"],
-        title=payload["title"],
-        body=payload["body"],
+        head_sha=head_sha,
+        base_branch=base_branch,
+        title=title,
+        body=body,
     )

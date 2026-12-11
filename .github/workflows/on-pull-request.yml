@@ -26,5 +26,5 @@ jobs:
       - run: uv sync --extra app --upgrade-package druks
       - run: uv run ruff check
       - run: uv run ruff format --check
-      - run: uv run druks check-app house_rules
+      - run: uv run druks check app house_rules
       - run: uv run pytest
