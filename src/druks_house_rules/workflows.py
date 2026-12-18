@@ -3,6 +3,7 @@ from druks.services.github import Github
 from druks.workflows import Workflow
 from druks.workspaces import RepoWorkspace
 
+from .config import FILENAME
 from .models import Check
 
 
@@ -47,6 +48,10 @@ class HouseRules(Workflow):
         title: str,
         body: str,
     ) -> None:
+        # A head without the config has no rules to hold, so it starts no sandbox.
+        github = await Github.get_client(repo)
+        if not await github.get_file_content(repo, FILENAME, ref=head_sha):
+            return
         check = await Check.get_or_none(
             repo=repo,
             pr_number=pr_number,
