@@ -7,7 +7,7 @@ repository's `.druks/software_factory/review.md` and the Druks reviewer applies 
 ## Install
 
 ```bash
-uv pip install "git+https://github.com/getdruks/druks-house-rules@v0.2.0"
+uv pip install "git+https://github.com/getdruks/druks-house-rules@v0.3.0"
 ```
 
 ## Check a change
@@ -124,7 +124,7 @@ webhook posts nothing twice.
 Install the extra in the Druks installation and build its sandbox template:
 
 ```bash
-uv pip install "druks-house-rules[app] @ git+https://github.com/getdruks/druks-house-rules@v0.2.0"
+uv pip install "druks-house-rules[app] @ git+https://github.com/getdruks/druks-house-rules@v0.3.0"
 druks init-db
 druks sandboxes build
 ```
