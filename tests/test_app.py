@@ -1,6 +1,7 @@
-"""The app checks each head once per base, title, and body, posts the findings as a
-check run, and nudges an implementer with one phrase from the pool."""
+"""The app checks each configured head once per base, title, and body, posts the
+findings as a check run, and nudges an implementer with one phrase from the pool."""
 
+import importlib.metadata
 import json
 import subprocess
 from unittest import mock
@@ -26,9 +27,17 @@ HEAD = {
 }
 
 
+def configure(monkeypatch, config: str | None) -> mock.AsyncMock:
+    github = mock.AsyncMock()
+    github.get_file_content.return_value = config
+    monkeypatch.setattr(Github, "get_client", mock.AsyncMock(return_value=github))
+    return github
+
+
 async def test_dispatch_starts_one_run_per_head_base_title_and_body(druks_db, monkeypatch):
     start = mock.AsyncMock(return_value="run-1")
     monkeypatch.setattr(HouseRules, "start", staticmethod(start))
+    configure(monkeypatch, "rules: [R14]\n")
 
     await HouseRules.dispatch(**HEAD)
     await (await Check.get(pr_number=7)).conclude("success")
@@ -42,6 +51,26 @@ async def test_dispatch_starts_one_run_per_head_base_title_and_body(druks_db, mo
         ("DRU-1 -- Add notes and gists", "main"),
         ("DRU-1 -- Add notes", "release"),
     ]
+
+
+async def test_dispatch_starts_nothing_for_a_head_without_the_config(druks_db, monkeypatch):
+    start = mock.AsyncMock(return_value="run-1")
+    monkeypatch.setattr(HouseRules, "start", staticmethod(start))
+    github = configure(monkeypatch, None)
+
+    await HouseRules.dispatch(**HEAD)
+
+    github.get_file_content.assert_awaited_once_with(
+        "acme/widgets", ".druks/house_rules/config.yml", ref="0f3a2c1d9e7b"
+    )
+    start.assert_not_awaited()
+    assert await Check.all() == []
+
+
+def test_the_sandbox_installs_the_app_version():
+    version = importlib.metadata.version("druks-house-rules")
+
+    assert f'druks-house-rules@v{version}"' in HouseRules.sandbox.read_setup_script().decode()
 
 
 async def test_run_posts_one_annotation_per_finding(druks_db, monkeypatch):

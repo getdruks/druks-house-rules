@@ -7,7 +7,7 @@ repository's `.druks/software_factory/review.md` and the Druks reviewer applies 
 ## Install
 
 ```bash
-uv pip install "git+https://github.com/getdruks/druks-house-rules@v0.0.8"
+uv pip install "git+https://github.com/getdruks/druks-house-rules@v0.2.0"
 ```
 
 ## Check a change
@@ -117,14 +117,14 @@ the check in a sandbox VM that holds this package at the app's version and the
 repository at the pull request head, with the pull request title and body, and
 posts the check run `druks-house-rules` on the head commit: success with no
 findings, failure with one annotation per finding and the findings as the
-summary. A repository without `.druks/house_rules/config.yml` gets a neutral
-check run. One head, title, and body gets one run; a redelivered webhook posts
-nothing twice.
+summary. A head without `.druks/house_rules/config.yml` starts no sandbox and
+gets no check run. One head, title, and body gets one run; a redelivered
+webhook posts nothing twice.
 
 Install the extra in the Druks installation and build its sandbox template:
 
 ```bash
-uv pip install "druks-house-rules[app] @ git+https://github.com/getdruks/druks-house-rules@v0.0.8"
+uv pip install "druks-house-rules[app] @ git+https://github.com/getdruks/druks-house-rules@v0.2.0"
 druks init-db
 druks sandboxes build
 ```
