@@ -1,6 +1,6 @@
 [project]
 name = "druks-house-rules"
-version = "0.3.0"
+dynamic = ["version"]
 description = "The hard rules every Druks repository holds a change to, as one check."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -31,8 +31,11 @@ dev = [
 druks = { git = "https://github.com/czpython/druks", branch = "main" }
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling", "hatch-vcs"]
 build-backend = "hatchling.build"
+
+[tool.hatch.version]
+source = "vcs"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/druks_house_rules"]

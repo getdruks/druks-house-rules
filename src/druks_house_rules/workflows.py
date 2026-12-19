@@ -1,3 +1,6 @@
+from importlib.metadata import version
+from pathlib import Path
+
 from druks.sandbox import Sandbox
 from druks.services.github import Github
 from druks.workflows import Workflow
@@ -9,7 +12,13 @@ from .models import Check
 
 class HouseRules(Workflow):
     subject = Check
-    sandbox = Sandbox(setup="sandboxes/check.sh")
+    # The script holds the version, so a new release builds a new sandbox template.
+    sandbox = Sandbox(
+        setup="sandboxes/check.sh",
+        script=(Path(__file__).parent / "sandboxes/check.sh")
+        .read_text()
+        .replace("{version}", version("druks-house-rules")),
+    )
     workspace_class = RepoWorkspace
 
     async def run(self) -> None:
