@@ -7,8 +7,10 @@ repository's `.druks/software_factory/review.md` and the Druks reviewer applies 
 ## Install
 
 ```bash
-uv pip install "git+https://github.com/getdruks/druks-house-rules@v0.3.0"
+uv pip install "git+https://github.com/getdruks/druks-house-rules@v<version>"
 ```
+
+`<version>` is a [release](https://github.com/getdruks/druks-house-rules/releases).
 
 ## Check a change
 
@@ -124,7 +126,7 @@ webhook posts nothing twice.
 Install the extra in the Druks installation and build its sandbox template:
 
 ```bash
-uv pip install "druks-house-rules[app] @ git+https://github.com/getdruks/druks-house-rules@v0.3.0"
+uv pip install "druks-house-rules[app] @ git+https://github.com/getdruks/druks-house-rules@v<version>"
 druks init-db
 druks sandboxes build
 ```
@@ -142,10 +144,11 @@ reads a finding before it says the work is ready. Install it once:
 claude plugin install druks-house-rules --marketplace getdruks/druks-house-rules
 ```
 
-The plugin needs `uv`. Its first run installs this package, at the plugin's
-version, into a virtual environment under the plugin's data directory. The
-plugin carries no rule text; the rules come from the package. Outside a
-repository that holds `.druks/house_rules/config.yml`, every hook answers nothing.
+The plugin needs `uv`. Its first run after an update installs this package, at
+the plugin's commit, into a virtual environment under the plugin's data
+directory. The plugin carries no rule text; the rules come from the package.
+Outside a repository that holds `.druks/house_rules/config.yml`, every hook
+answers nothing.
 
 | Hook | What it does |
 | --- | --- |
