@@ -2,25 +2,30 @@
 
 from collections.abc import Callable
 
-from . import changes, commits, imports, modules, patterns, private_links, ruff_rules
+from . import changes, commits, documentation, imports, modules, patterns, private_links, ruff_rules
 from .findings import Finding
 
 Rule = Callable[[changes.Change], list[Finding]]
 
 RULES: dict[str, Rule] = {
-    "R14": private_links.check,
-    "R28": commits.check,
-    "rule-3": patterns.check,
-    "rule-2": patterns.check,
-    "rule-1": ruff_rules.check,
-    "R21": patterns.check,
-    "R23": ruff_rules.check,
-    "R5": ruff_rules.check,
-    "R13": patterns.check,
-    "R11": patterns.check,
-    "R25": modules.check,
-    "R16": imports.check,
-    "R39": ruff_rules.check,
+    "private-links": private_links.check,
+    "pull-request-commits": commits.check,
+    "isinstance-guards": patterns.check,
+    "truthiness": patterns.check,
+    "bare-return": ruff_rules.check,
+    "bulk-imports": patterns.check,
+    "function-level-imports": ruff_rules.check,
+    "broad-exceptions": ruff_rules.check,
+    "async-functions": patterns.check,
+    "replay-checkpoints": patterns.check,
+    "module-names": modules.check,
+    "import-direction": imports.check,
+    "parent-relative-imports": ruff_rules.check,
+    "docs-navigation": documentation.check,
+    "docs-duplicate-paragraph": documentation.check,
+    "docs-page-growth": documentation.check,
+    "docs-chooser-length": documentation.check,
+    "docs-procedure-length": documentation.check,
 }
 
 

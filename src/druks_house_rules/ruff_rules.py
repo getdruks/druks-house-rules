@@ -1,5 +1,4 @@
-"""The rules ruff checks: rule-1 bare return, R23 function-level imports, R5 catches,
-R39 parent-relative imports."""
+"""Map Ruff diagnostics to House Rules findings."""
 
 import json
 import pathlib
@@ -10,11 +9,11 @@ from . import changes
 from .findings import Finding
 
 CODES = {
-    "RET501": "rule-1",
-    "PLC0415": "R23",
-    "BLE001": "R5",
-    "E722": "R5",
-    "TID252": "R39",
+    "RET501": "bare-return",
+    "PLC0415": "function-level-imports",
+    "BLE001": "broad-exceptions",
+    "E722": "broad-exceptions",
+    "TID252": "parent-relative-imports",
 }
 
 
@@ -52,8 +51,8 @@ def check(change: changes.Change) -> list[Finding]:
 
 
 def message(entry: dict) -> str:
-    """Ruff's text, or for R39 the absolute import ruff resolves when the file is in a package."""
+    """Show the absolute import when Ruff can resolve it."""
     fix = entry["fix"]
     if entry["code"] == "TID252" and fix:
-        return f"parent-relative import; write {fix['edits'][0]['content']}"
+        return f"Use `{fix['edits'][0]['content']}`."
     return entry["message"]

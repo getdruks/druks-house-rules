@@ -64,7 +64,7 @@ def gh(monkeypatch, tmp_path):
 @pytest.fixture
 def druks_repository(repository: conftest.Repository, gh) -> conftest.Repository:
     """A configured repository on a branch above ``main``, with ``origin/HEAD`` set."""
-    repository.configure(["rule-2", "R25"])
+    repository.configure(["truthiness", "module-names"])
     repository.add_tree(conftest.FIXTURES / "delta" / "base")
     repository.commit()
     repository.git("remote", "add", "origin", str(repository.root))
@@ -92,7 +92,7 @@ def test_edit_with_is_none_is_fed_back(druks_repository, no_claude):
         )
     )
     assert answer["decision"] == "block"
-    assert answer["reason"].startswith("routes.py:2 rule-2 ")
+    assert answer["reason"].startswith("routes.py:2 truthiness ")
 
 
 def test_clean_edit_answers_nothing(druks_repository):
@@ -118,7 +118,9 @@ def test_stop_lists_findings_and_surface_once(druks_repository, no_claude):
     assert answer["decision"] == "block"
     reason = answer["reason"]
     assert reason.startswith("druks-house-rules held the change against origin/main.")
-    assert "backend/druks/utils.py:1 R25 utils.py names a mechanism; name the noun" in reason
+    assert (
+        "backend/druks/utils.py:1 module-names utils.py names a mechanism; name the noun" in reason
+    )
     assert "backend/druks/notes.py:1 module backend.druks.notes" in reason
     assert "backend/druks/settings.py:3 setting Settings.notes_limit" in reason
     assert "backend/druks/utils.py:1 module backend.druks.utils" in reason
@@ -173,7 +175,7 @@ def test_a_finding_holds_every_stop(druks_repository, no_claude):
     (druks_repository.root / "backend" / "druks" / "utils.py").write_text("x = 1\n")
     plugin.run(stop(druks_repository.root, stop_hook_active=False))
     reason = plugin.run(stop(druks_repository.root, stop_hook_active=False))["reason"]
-    assert "R25 utils.py names a mechanism" in reason
+    assert "module-names utils.py names a mechanism" in reason
     assert "module backend.druks.utils" not in reason
 
 
@@ -253,7 +255,7 @@ def test_bash_on_main_is_denied(druks_repository):
             "hookEventName": "PreToolUse",
             "permissionDecision": "deny",
             "permissionDecisionReason": (
-                "command:1 R33 commit on main; create a branch and open a pull request"
+                "command:1 commit-on-main commit on main; create a branch and open a pull request"
             ),
         }
     }
@@ -265,7 +267,10 @@ def test_exit_plan_mode_without_prior_art_is_denied(druks_repository):
         event("PreToolUse", druks_repository.root, tool_name="ExitPlanMode", tool_input=tool_input)
     )
     assert answer["hookSpecificOutput"]["permissionDecision"] == "deny"
-    assert "R1 no prior_art section" in answer["hookSpecificOutput"]["permissionDecisionReason"]
+    assert (
+        "plan-prior-art no prior_art section"
+        in answer["hookSpecificOutput"]["permissionDecisionReason"]
+    )
 
 
 def test_moves_pass_sends_catalog_surface_and_diff(druks_repository, monkeypatch, tmp_path):
@@ -313,4 +318,4 @@ def test_merge_asks_the_owner_through_the_hook_command(druks_repository, monkeyp
     assert cli.main(["hook"]) == 0
     printed = json.loads(capsys.readouterr().out)
     assert printed["hookSpecificOutput"]["permissionDecision"] == "ask"
-    assert "R35" in printed["hookSpecificOutput"]["permissionDecisionReason"]
+    assert "merge-or-release-approval" in printed["hookSpecificOutput"]["permissionDecisionReason"]

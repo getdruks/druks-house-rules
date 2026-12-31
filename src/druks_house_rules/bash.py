@@ -1,9 +1,4 @@
-"""The process rules a Bash command is held to before it runs.
-
-R33: no commit on ``main``; GitHub refuses the push. R35: a merge or a release
-waits for the owner's word, so the hook asks instead of denying. R20: no test run
-piped into ``tail``, ``head``, or ``grep``.
-"""
+"""Check the branch, owner approval and test output before a shell command runs."""
 
 import pathlib
 import shlex
@@ -15,7 +10,7 @@ SEPARATORS = frozenset({"&&", "||", ";", "&", "|"})
 TEST_RUNNERS = frozenset({"pytest", "vitest", "jest"})
 READERS = frozenset({"tail", "head", "grep"})
 PROTECTED_BRANCH = "main"
-ASKED_RULES = frozenset({"R35"})
+ASKED_RULES = frozenset({"merge-or-release-approval"})
 
 
 def check(command: str, cwd: pathlib.Path) -> list[Finding]:
@@ -32,13 +27,18 @@ def check(command: str, cwd: pathlib.Path) -> list[Finding]:
                 Finding(
                     "command",
                     1,
-                    "R33",
+                    "commit-on-main",
                     f"commit on {PROTECTED_BRANCH}; create a branch and open a pull request",
                 )
             )
         if verb in {"gh pr merge", "gh release"}:
             findings.append(
-                Finding("command", 1, "R35", f"{verb}: the owner decides; ask before you run it")
+                Finding(
+                    "command",
+                    1,
+                    "merge-or-release-approval",
+                    f"{verb}: the owner decides; ask before you run it",
+                )
             )
     for (_, words), (operator, reader) in zip(pipeline, pipeline[1:], strict=False):
         if operator == "|" and _is_test_run(words) and reader and reader[0] in READERS:
@@ -46,7 +46,7 @@ def check(command: str, cwd: pathlib.Path) -> list[Finding]:
                 Finding(
                     "command",
                     1,
-                    "R20",
+                    "piped-tests",
                     f"test run piped into {reader[0]}; run it as its own step and read it whole",
                 )
             )

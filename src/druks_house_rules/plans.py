@@ -1,4 +1,4 @@
-"""R1. A plan names, for each thing it adds, the existing primitive and the verified gap.
+"""A plan names, for each thing it adds, the existing primitive and the verified gap.
 
 The ``prior_art`` section holds that. A plan with no such section leaves plan
 mode denied. So does a plan whose section does not name a module, class,
@@ -24,7 +24,7 @@ def check(plan: str) -> list[Finding]:
             Finding(
                 "plan",
                 1,
-                "R1",
+                "plan-prior-art",
                 "no prior_art section; for each new module, class, setting, column, flag, or "
                 "dependency, name the existing primitive and the verified gap",
             )
@@ -39,7 +39,7 @@ def check(plan: str) -> list[Finding]:
                 Finding(
                     "plan",
                     1,
-                    "R1",
+                    "plan-prior-art",
                     f"prior_art does not name {kind} {name}; name the existing primitive and "
                     "the verified gap, or drop it",
                 )

@@ -1,9 +1,4 @@
-"""What the Claude Code plugin does at each hook event.
-
-Every event reads the hook input JSON on stdin and answers with the hook output
-JSON on stdout. Outside a repository with ``druks-house-rules.toml``, every
-event answers nothing.
-"""
+"""Claude Code sends each hook event on stdin and reads the answer from stdout."""
 
 import hashlib
 import json
@@ -54,9 +49,10 @@ def _edit(path: pathlib.Path) -> dict | None:
     relative = path.resolve().relative_to(root).as_posix()
     change = changes.Change(root, settings, None, None, paths=[relative])
     findings = rules.check(change)
-    if not findings:
-        return None
-    return {"decision": "block", "reason": _lines(findings)}
+    if any(finding.level == "failure" for finding in findings):
+        return {"decision": "block", "reason": _lines(findings)}
+    if findings:
+        return {"systemMessage": _lines(findings)}
 
 
 def _stop(cwd: str, transcript: pathlib.Path, session_id: str) -> dict | None:
@@ -72,7 +68,7 @@ def _stop(cwd: str, transcript: pathlib.Path, session_id: str) -> dict | None:
         return None
     change = changes.Change(root, settings, base, None)
     moved = _moved(change, session_id)
-    findings = rules.check(change)
+    findings = [finding for finding in rules.check(change) if finding.level == "failure"]
     surface = delta.surface(change) if moved else []
     applied = moves.check(change) if moved else []
     test_heavy = moved and delta.is_test_heavy(change)

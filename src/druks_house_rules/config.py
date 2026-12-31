@@ -10,29 +10,14 @@ import yaml
 
 from . import globs
 from .exceptions import ConfigError, MissingConfigError
+from .rules import RULES
 
 FILENAME = ".druks/house_rules/config.yml"
-
-RULES = {
-    "R14": "private links",
-    "R28": "commits",
-    "rule-3": "guards",
-    "rule-2": "truthiness",
-    "rule-1": "bare return",
-    "R21": "module imports",
-    "R23": "function-level imports",
-    "R5": "catches",
-    "R13": "sync code",
-    "R11": "steps",
-    "R25": "mechanism modules",
-    "R16": "import direction",
-    "R39": "parent-relative imports",
-}
 
 
 @dataclasses.dataclass(frozen=True)
 class ImportDirection:
-    """What R16 holds a root package to.
+    """Allowed imports for a root package.
 
     ``root`` is the directory, relative to the checkout, that holds ``package``.
     Author-surface modules never import an app package. App packages import
@@ -88,7 +73,9 @@ def load(root: pathlib.Path) -> Config:
     if not path.is_file():
         raise MissingConfigError(f"{path} is missing. Add it.")
     table = yaml.safe_load(path.read_text()) or {}
-    _only_keys(table, {"rules", "exclude", "exceptions", "R21", "R16"}, FILENAME)
+    _only_keys(
+        table, {"rules", "exclude", "exceptions", "bulk-imports", "import-direction"}, FILENAME
+    )
     rules = tuple(table.get("rules", RULES))
     for rule in rules:
         if rule not in RULES:
@@ -102,30 +89,30 @@ def load(root: pathlib.Path) -> Config:
         rules=rules,
         exclude=tuple(globs.compile_glob(glob) for glob in table.get("exclude", [])),
         exceptions=exceptions,
-        import_modules=("typing", *table.get("R21", {}).get("modules", [])),
+        import_modules=("typing", *table.get("bulk-imports", {}).get("modules", [])),
         import_direction=_import_direction(table, rules),
     )
 
 
 def _import_direction(table: Mapping, rules: tuple[str, ...]) -> ImportDirection | None:
-    if "R16" not in rules:
+    if "import-direction" not in rules:
         return None
-    section = table.get("R16")
+    section = table.get("import-direction")
     if not section:
-        raise ConfigError(f"{FILENAME}: R16 runs but the R16 key is missing. Add it or drop R16.")
+        raise ConfigError(f"{FILENAME}: Configure import-direction or remove it from rules.")
     _only_keys(
         section,
         {"root", "package", "author_surface", "public", "apps", "ignore_imports"},
-        "R16",
+        "import-direction",
     )
     for key in ("root", "package", "author_surface", "public", "apps"):
         if key not in section:
-            raise ConfigError(f"{FILENAME}: R16 needs {key}.")
+            raise ConfigError(f"{FILENAME}: import-direction needs {key}.")
     ignore_imports = []
     for entry in section.get("ignore_imports", []):
         importer, arrow, imported = entry.partition(" -> ")
         if not arrow:
-            raise ConfigError(f"{FILENAME}: R16 ignore_imports entry {entry!r} needs ' -> '.")
+            raise ConfigError(f"{FILENAME}: ignore_imports entry {entry!r} needs ' -> '.")
         ignore_imports.append(
             (globs.compile_glob(importer, "."), globs.compile_glob(imported, "."))
         )

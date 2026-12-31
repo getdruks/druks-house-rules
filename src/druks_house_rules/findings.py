@@ -1,4 +1,5 @@
 import dataclasses
+from typing import Literal
 
 
 @dataclasses.dataclass(frozen=True, order=True)
@@ -13,6 +14,8 @@ class Finding:
     line: int
     rule: str
     message: str
+    level: Literal["failure", "warning"] = "failure"
 
     def __str__(self) -> str:
-        return f"{self.path}:{self.line} {self.rule} {self.message}"
+        prefix = "warning: " if self.level == "warning" else ""
+        return f"{self.path}:{self.line} {self.rule} {prefix}{self.message}"

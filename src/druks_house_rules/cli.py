@@ -11,7 +11,7 @@ from .exceptions import HouseRulesError, MissingConfigError
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="druks-house-rules")
     commands = parser.add_subparsers(dest="command", required=True)
-    check = commands.add_parser("check", help="hold the change to the rules; exit 1 on a finding")
+    check = commands.add_parser("check", help="hold the change to the rules; exit 1 on failure")
     check.add_argument(
         "--base", help="the ref to check the change against; default: the whole checkout"
     )
@@ -89,4 +89,4 @@ def _run(arguments: argparse.Namespace) -> int:
     else:
         for finding in findings:
             print(finding)
-    return 1 if findings else 0
+    return 1 if any(finding.level == "failure" for finding in findings) else 0
