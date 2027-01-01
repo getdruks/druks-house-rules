@@ -1,4 +1,4 @@
-"""R1 on a plan: the prior_art section names each thing the plan adds."""
+"""The prior_art section names each addition to the plan."""
 
 from druks_house_rules import plans
 
@@ -19,7 +19,7 @@ def test_plan_with_prior_art_passes():
 
 def test_plan_without_prior_art_is_denied():
     plan = PLAN.split("## prior_art")[0]
-    assert [finding.rule for finding in plans.check(plan)] == ["R1"]
+    assert [finding.rule for finding in plans.check(plan)] == ["plan-prior-art"]
     assert "no prior_art section" in plans.check(plan)[0].message
 
 

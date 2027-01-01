@@ -1,4 +1,4 @@
-"""R28. One commit above the base, with a plain subject."""
+"""One commit above the base, with a plain subject."""
 
 import re
 
@@ -17,7 +17,7 @@ def check(change: changes.Change) -> list[Finding]:
             Finding(
                 f"commit:{change.commits[-1].sha[:12]}",
                 1,
-                "R28",
+                "pull-request-commits",
                 f"{len(change.commits)} commits above the base; squash them into one",
             )
         )
@@ -25,10 +25,20 @@ def check(change: changes.Change) -> list[Finding]:
         path = f"commit:{commit.sha[:12]}"
         if TICKET.match(commit.subject) and not TICKET_SUBJECT.match(commit.subject):
             findings.append(
-                Finding(path, 1, "R28", "subject is '<ticket> -- <what the change does>'")
+                Finding(
+                    path,
+                    1,
+                    "pull-request-commits",
+                    "subject is '<ticket> -- <what the change does>'",
+                )
             )
         if PULL_REQUEST_NUMBER.search(commit.subject):
             findings.append(
-                Finding(path, 1, "R28", "subject names a pull request number; GitHub adds it")
+                Finding(
+                    path,
+                    1,
+                    "pull-request-commits",
+                    "subject names a pull request number; GitHub adds it",
+                )
             )
     return findings

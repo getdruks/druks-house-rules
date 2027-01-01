@@ -1,4 +1,4 @@
-id: R11
+id: replay-checkpoints
 language: python
 message: step $NAME only calls plumbing; drop the step
 utils:

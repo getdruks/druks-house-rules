@@ -37,7 +37,7 @@ def configure(monkeypatch, config: str | None) -> mock.AsyncMock:
 async def test_dispatch_starts_one_run_per_head_base_title_and_body(druks_db, monkeypatch):
     start = mock.AsyncMock(return_value="run-1")
     monkeypatch.setattr(HouseRules, "start", staticmethod(start))
-    configure(monkeypatch, "rules: [R14]\n")
+    configure(monkeypatch, "rules: [private-links]\n")
 
     await HouseRules.dispatch(**HEAD)
     await (await Check.get(pr_number=7)).conclude("success")
@@ -75,11 +75,16 @@ def test_the_sandbox_installs_the_app_version():
 
 async def test_run_posts_one_annotation_per_finding(druks_db, monkeypatch):
     findings = [
-        {"path": "README.md", "line": 4, "rule": "R14", "message": "link to a Notion page"},
+        {
+            "path": "README.md",
+            "line": 4,
+            "rule": "private-links",
+            "message": "link to a Notion page",
+        },
         {
             "path": "commit:0f3a2c1d",
             "line": 1,
-            "rule": "R28",
+            "rule": "pull-request-commits",
             "message": "2 commits above base",
         },
     ]
@@ -113,8 +118,8 @@ async def test_run_posts_one_annotation_per_finding(druks_db, monkeypatch):
         title="2 findings",
         summary=(
             "```\n"
-            "README.md:4 R14 link to a Notion page\n"
-            "commit:0f3a2c1d:1 R28 2 commits above base\n"
+            "README.md:4 private-links link to a Notion page\n"
+            "commit:0f3a2c1d:1 pull-request-commits 2 commits above base\n"
             "```"
         ),
         annotations=[
@@ -123,7 +128,7 @@ async def test_run_posts_one_annotation_per_finding(druks_db, monkeypatch):
                 "start_line": 4,
                 "end_line": 4,
                 "annotation_level": "failure",
-                "title": "R14",
+                "title": "private-links",
                 "message": "link to a Notion page",
             },
             {
@@ -131,7 +136,7 @@ async def test_run_posts_one_annotation_per_finding(druks_db, monkeypatch):
                 "start_line": 1,
                 "end_line": 1,
                 "annotation_level": "failure",
-                "title": "R28",
+                "title": "pull-request-commits",
                 "message": "2 commits above base",
             },
         ],

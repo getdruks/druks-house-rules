@@ -1,4 +1,4 @@
-"""R14. No link to a Notion page or a Linear ticket in the repository, commits, or pull request."""
+"""No link to a Notion page or a Linear ticket in the repository, commits, or pull request."""
 
 import re
 
@@ -30,5 +30,7 @@ def _scan(path: str, text: str) -> list[Finding]:
     for number, line in enumerate(text.splitlines(), start=1):
         for kind, pattern in LINKS.items():
             if pattern.search(line):
-                findings.append(Finding(path, number, "R14", f"link to a {kind}; keep it private"))
+                findings.append(
+                    Finding(path, number, "private-links", f"link to a {kind}; keep it private")
+                )
     return findings

@@ -1,0 +1,7 @@
+id: truthiness
+language: python
+message: 'Use a truth test. If None is distinct, add "# ast-grep-ignore: truthiness".'
+rule:
+  any:
+    - pattern: $X is None
+    - pattern: $X is not None

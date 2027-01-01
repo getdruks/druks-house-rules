@@ -1,4 +1,4 @@
-"""R25. A module is named for the domain noun it holds, not for its mechanism."""
+"""A module is named for the domain noun it holds, not for its mechanism."""
 
 import pathlib
 
@@ -11,7 +11,10 @@ MECHANISM_NAMES = frozenset({"deps.py", "helpers.py", "utils.py", "common.py", "
 def check(change: changes.Change) -> list[Finding]:
     return [
         Finding(
-            path, 1, "R25", f"{pathlib.PurePosixPath(path).name} names a mechanism; name the noun"
+            path,
+            1,
+            "module-names",
+            f"{pathlib.PurePosixPath(path).name} names a mechanism; name the noun",
         )
         for path in change.added_files
         if pathlib.PurePosixPath(path).name in MECHANISM_NAMES

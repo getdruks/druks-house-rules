@@ -1,4 +1,4 @@
-id: rule-3
+id: isinstance-guards
 language: python
 message: isinstance guard on a value our own code produced; read it directly
 rule:

@@ -10,7 +10,7 @@ CONFIG = """
 rules: {rules}
 {extra}
 
-R16:
+import-direction:
   root: "."
   package: pkg
   author_surface: [pkg.workflows, pkg.db]
@@ -35,7 +35,7 @@ class Repository:
         ).stdout
 
     def configure(self, rules: list[str], extra: str = "") -> None:
-        """Write the configuration; ``extra`` is YAML placed before the R16 key."""
+        """Write the configuration; ``extra`` is YAML placed before the import-direction key."""
         rules_yaml = "[" + ", ".join(f'"{rule}"' for rule in rules) + "]"
         (self.root / ".druks" / "house_rules").mkdir(parents=True, exist_ok=True)
         (self.root / ".druks" / "house_rules" / "config.yml").write_text(

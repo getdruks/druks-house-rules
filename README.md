@@ -1,8 +1,7 @@
 # druks-house-rules
 
-The hard rules every Druks repository holds a change to, as one check. A rule
-here is one a program can decide. The rules that need judgment live in each
-repository's `.druks/software_factory/review.md` and the Druks reviewer applies them.
+House Rules checks changes in Druks repositories. Each repository keeps
+questions for the reviewer in `.druks/software_factory/review.md`.
 
 ## Install
 
@@ -25,46 +24,56 @@ merge base, and the commits above it. Without `--base`, it reads every tracked
 file and no commits. The pull request title and body are optional; the rules
 about them run only when they are given.
 
-The check prints one line per finding and exits 1 when there is one:
+The check prints one line per finding. Warnings pass. A failure sets exit code 1.
 
 ```
-backend/druks/mcp/helpers.py:1 R25 helpers.py names a mechanism; name the noun
-backend/druks/usage/routes.py:139 rule-2 use truthiness, not "is None"; mark a real sentinel with "# ast-grep-ignore: rule-2"
-commit:0f3a2c1d9e7b:1 R28 2 commits above the base; squash them into one
+backend/druks/mcp/helpers.py:1 module-names helpers.py names a mechanism; name the noun
+backend/druks/usage/routes.py:139 truthiness Use a truth test. If None is distinct, add "# ast-grep-ignore: truthiness".
+commit:0f3a2c1d9e7b:1 pull-request-commits 2 commits above the base; squash them into one
 ```
 
 With `--json`, it prints the findings as one JSON array of `path`, `line`,
-`rule`, and `message`. It exits 2 when the configuration is malformed and 3
-when it is missing.
+`rule`, `message` and `level` (`failure` or `warning`). It exits 2 when the
+configuration is malformed and 3 when it is missing.
 
 ## Rules
 
-The rule ids come from the Druks rulebook. `rule-<n>` is item `n` of the
-checklist. `R<n>` is rule `n` of the rules the corrections added.
+Use the same name in `rules`, `exceptions` and inline ast-grep comments.
+The CLI, GitHub annotations and agent hooks report that name.
 
-| Id | Rule | How |
-| --- | --- | --- |
-| R14 | No link to a Notion page or a Linear ticket in the repository, the commits, or the pull request text. | `linear.app/<workspace>/issue/`, `notion.so/`, and `notion.com/p/` URLs. Service hosts such as `api.linear.app` pass. |
-| R28 | One commit above the base. A subject that starts with a ticket is `<ticket> -- <what the change does>`. No pull request number. | `git log` above the merge base. |
-| rule-3 | `isinstance` only at a trust boundary. | Paths under `webhooks/`, `apis/`, or `harnesses/` are boundaries. Add others as exceptions. |
-| rule-2 | Truthiness, never `is None`. | Mark a line where `None` is a distinct value with `# ast-grep-ignore: rule-2`. |
-| rule-1 | Bare `return`, never `return None`. | ruff `RET501`. |
-| R21 | Four or more names from one module: import the module. | `typing` and the `R21` `modules` key are exempt. `__init__.py` and `from . import` are exempt. |
-| R23 | No function-level import. | ruff `PLC0415`. |
-| R5 | No catch of `Exception` or bare `except`. | ruff `BLE001`, `E722`. |
-| R13 | Every function in `workflows.py`, `services.py`, and `tasks.py` is async. | Class methods, static methods, properties, setters, and dunder methods stay sync. |
-| R11 | A `@step` marks a replay checkpoint. | A step whose body is one call to `enqueue`, a logger, or `set_run_phase` fails. |
-| R25 | No module named `deps`, `helpers`, `utils`, `common`, or `misc`. | Added files with `--base`; all tracked files without. |
-| R16 | Author-surface modules never import an app. Apps import only the public modules. | The `R16` key in the configuration. |
-| R39 | No import from a parent package. Import by the absolute path; `from . import x` and `from .x import y` pass. | ruff `TID252`. In a package, the message names the absolute import. |
+| Rule | What fails |
+| --- | --- |
+| `private-links` | A link to a Notion page or Linear ticket in a file, commit or pull request. Service URLs such as `api.linear.app` pass. |
+| `pull-request-commits` | More than one commit above the base, a pull request number in the subject, or a ticket prefix outside the form `<ticket> -- <summary>`. |
+| `isinstance-guards` | An `isinstance` check outside a trust boundary. The defaults allow `webhooks/`, `apis/` and `harnesses/`. |
+| `truthiness` | An `is None` or `is not None` test. When `None` has a distinct meaning, mark the line with `# ast-grep-ignore: truthiness`. |
+| `bare-return` | An explicit `return None` where a bare `return` suffices. |
+| `bulk-imports` | Four or more names from one module. Import the module instead. Exemptions include `typing`, configured modules, `__init__.py` and `from . import`. |
+| `function-level-imports` | An import inside a function. |
+| `broad-exceptions` | A bare `except` or a catch of `Exception`. |
+| `async-functions` | A synchronous function in `workflows.py`, `services.py` or `tasks.py`. Class methods, static methods, properties, setters and dunder methods may stay synchronous. |
+| `replay-checkpoints` | A `@step` that only calls `enqueue`, a logger or `set_run_phase`. |
+| `module-names` | A module named `deps`, `helpers`, `utils`, `common` or `misc`. With `--base`, this applies to added files. |
+| `import-direction` | A public module imports an app, or an app imports an internal module. Define the package boundaries in [the configuration](#configure-a-repository). |
+| `parent-relative-imports` | An import from a parent package. Use an absolute import. Imports from the same package pass. |
 
-rule-2, rule-3, R21, R13, and R11 are ast-grep rules, one YAML file each in
-`src/druks_house_rules/patterns/`. rule-1, R23, R5, and R39 are ruff rules. R16
-reads the import graph that grimp builds. R14, R28, and R25 read text,
-the pull request, and git.
+## Documentation
 
-Every rule has a positive and a negative fixture in `tests/fixtures/<rule>/`.
-The test suite runs each through the CLI.
+For sites with `docs/docs.json`, `docs-navigation` requires one sidebar entry
+per `.md` or `.mdx` file under `docs/` and one file per entry.
+
+These four rules warn on edited pages. They count paragraphs and list items
+and skip code blocks and link targets.
+
+| Rule | When to review |
+| --- | --- |
+| `docs-duplicate-paragraph` | A new copy of a paragraph has at least 30 words. The warning names the other copy. |
+| `docs-page-growth` | An existing page grew by at least 100 words since the merge base. |
+| `docs-procedure-length` | A page with numbered steps exceeds 350 words. |
+| `docs-chooser-length` | A page that helps readers choose a task exceeds 100 words. |
+
+List chooser pages in `.druks/house_rules/choosers.yml`, one path per line,
+such as `- docs/index.md`.
 
 ## The phrase pool
 
@@ -117,9 +126,9 @@ request webhook of every repository the operator App is installed on. For each
 pull request opened, pushed, edited, or marked ready for review, the app runs
 the check in a sandbox VM that holds this package at the app's version and the
 repository at the pull request head, with the pull request title and body, and
-posts the check run `druks-house-rules` on the head commit: success with no
-findings, failure with one annotation per finding and the findings as the
-summary. A head without `.druks/house_rules/config.yml` starts no sandbox and
+posts the check run `druks-house-rules` on the head commit. Each finding gets
+an annotation. Warnings alone let the check pass.
+A head without `.druks/house_rules/config.yml` starts no sandbox and
 gets no check run. One head, title, and body gets one run; a redelivered
 webhook posts nothing twice.
 
@@ -153,9 +162,14 @@ answers nothing.
 | Hook | What it does |
 | --- | --- |
 | PostToolUse on Edit, Write, and MultiEdit | Runs the check on the edited file and returns the findings. The edit stands. |
-| PreToolUse on Bash | Denies with the rule text: R33 a `git commit` that lands on `main`, read from the `cd` and `git -C` in the command, R20 a test run piped into `tail`, `head`, or `grep`. Asks the owner before R35, a `gh pr merge` or `gh release`. |
-| PreToolUse on ExitPlanMode | R1: denies a plan without a `prior_art` section, or one whose section does not name a module, class, setting, column, flag, or dependency the plan adds. |
-| Stop | Holds the branch against the base of its pull request, `origin/<base>`, which `gh pr view` names. When `gh` names no pull request or cannot run, or the checkout does not hold that ref, the base is `origin/main`. The hook runs the check, the surface delta, the moves pass, and the test size. On any finding it blocks the stop once with the lists. The test size asks when a change adds more than 3 test lines per source line plus 30. A branch that holds goes to the nudge with the person's messages in the session as the task, and its phrase, then where the situation shows, blocks the stop once. The second stop goes through. The surface delta, the moves pass, the test size, and the nudge run once per change in a session: a later stop over the same diff answers only to the check. |
+| PreToolUse on Bash | `commit-on-main` blocks a commit on `main`. `piped-tests` blocks test output piped to `tail`, `head` or `grep`. `merge-or-release-approval` asks the owner before `gh pr merge` or `gh release`. |
+| PreToolUse on ExitPlanMode | `plan-prior-art` requires a `prior_art` section that names each new module, class, setting, column, flag and dependency. |
+| Stop | Checks the branch against its pull request base or `origin/main`. Failures block the first stop. Warnings pass. |
+
+Once per change in a session, Stop also checks the surface delta, review
+moves and test size. It asks for review if a change adds more than three
+test lines per source line plus 30. When the checks pass, the nudge can
+send one more prompt. The second stop goes through.
 
 The moves pass sends the catalog in `.druks/software_factory/review.md`, the
 delta, and the diff to a small model through `claude -p` and asks which moves
@@ -168,22 +182,29 @@ druks-house-rules moves --base origin/main
 
 ## Configure a repository
 
-Put `.druks/house_rules/config.yml` in the repository. An app owns
-`.druks/<app>/`, and repository files under `.druks/` are YAML. Keys other than
-these fail the check.
+Put `.druks/house_rules/config.yml` in the repository. Omit `rules` to run
+all repository checks. To run a subset, list the [rule names](#rules)
+and [documentation checks](#documentation) you want. Hook permissions
+apply separately. Unknown keys and rule names fail the check.
 
 ```yaml
-# The rules to run. Without this key, every rule runs.
-rules: [R14, R28, rule-3, rule-2, rule-1, R21, R23, R5, R13, R11, R25, R16, R39]
+rules:
+  - private-links
+  - isinstance-guards
+  - async-functions
+  - bulk-imports
+  - import-direction
+  - docs-navigation
+  - docs-duplicate-paragraph
 
 # Paths no rule reads. `*` stays inside one directory, `**` crosses directories.
 exclude: [uv.lock, frontend/package-lock.json, backend/druks/migrations/versions/**]
 
-R21:
+bulk-imports:
   # Modules whose names a file may import in bulk, beside `typing`.
   modules: [fastapi, sqlalchemy, pydantic]
 
-R16:
+import-direction:
   root: backend
   package: druks
   author_surface: [druks.accounts, druks.workflows, druks.workspaces, druks.events, druks.signals, druks.db, druks.schemas, druks.prompts, druks.durable, druks.apps, druks.ui, druks.webhooks]
@@ -192,10 +213,10 @@ R16:
   # Imports the contract tolerates, as `importer -> imported` module globs.
   ignore_imports: ["druks.contrib.** -> druks.accounts.**"]
 
-# Paths a rule does not read, by rule id.
+# Ignore findings for these paths only.
 exceptions:
-  rule-3: [backend/druks/settings.py]
-  R13: [backend/druks/workflows.py]
+  isinstance-guards: [backend/druks/settings.py]
+  async-functions: [backend/druks/workflows.py]
 ```
 
 ## Print the surface a change adds
@@ -218,6 +239,10 @@ tests/source ratio 0.50 (6 test lines, 12 source lines)
 ```
 
 ## Develop
+
+The CLI tests use `tests/fixtures/<rule>/` for passing and failing cases.
+The documentation tests also enable each warning separately.
+
 
 The tests of the app need Postgres on `localhost:5432` with user and password
 `druks` and the `druks_test` database.

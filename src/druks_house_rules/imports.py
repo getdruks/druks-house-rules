@@ -1,4 +1,4 @@
-"""R16. Author-surface modules never import an app; apps import only the public surface."""
+"""Author-surface modules never import an app; apps import only the public surface."""
 
 import importlib
 import sys
@@ -41,7 +41,7 @@ def check(change: changes.Change) -> list[Finding]:
                         Finding(
                             _path(change, importer),
                             detail["line_number"],
-                            "R16",
+                            "import-direction",
                             f"{message}: {imported}",
                         )
                     )

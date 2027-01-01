@@ -4,8 +4,12 @@ import ast
 import dataclasses
 import functools
 import pathlib
+from typing import TYPE_CHECKING
 
-from . import checkout, config
+from . import checkout
+
+if TYPE_CHECKING:
+    from . import config
 
 
 @dataclasses.dataclass(frozen=True)
@@ -37,7 +41,7 @@ class Change:
     def __init__(
         self,
         root: pathlib.Path,
-        settings: config.Config,
+        settings: "config.Config",
         base: str | None,
         pull_request: PullRequest | None,
         paths: list[str] | None = None,

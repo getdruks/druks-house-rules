@@ -1,4 +1,4 @@
-id: R13
+id: async-functions
 language: python
 message: $NAME is sync; make it async
 files:

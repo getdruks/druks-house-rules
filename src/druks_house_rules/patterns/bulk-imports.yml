@@ -1,4 +1,4 @@
-id: R21
+id: bulk-imports
 language: python
 message: four or more names from $MODULE; import the module and qualify
 rule:

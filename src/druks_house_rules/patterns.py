@@ -1,8 +1,4 @@
-"""The rules ast-grep finds: rule-2, rule-3, R21, R13, R11.
-
-Each rule is one YAML file in ``patterns/``. A line that must keep an ``is None``
-carries ``# ast-grep-ignore: rule-2``.
-"""
+"""Run the Python rules in ``patterns/`` with ast-grep."""
 
 import json
 import pathlib
@@ -33,7 +29,7 @@ def check(change: changes.Change) -> list[Finding]:
     for match in json.loads(result.stdout):
         rule = match["ruleId"]
         module = match["metaVariables"]["single"].get("MODULE", {}).get("text")
-        if rule == "R21" and module in change.config.import_modules:
+        if rule == "bulk-imports" and module in change.config.import_modules:
             continue
         findings.append(
             Finding(match["file"], match["range"]["start"]["line"] + 1, rule, match["message"])

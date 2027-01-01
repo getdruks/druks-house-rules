@@ -1,10 +1,22 @@
-rules: [R14, R28, rule-3, rule-2, rule-1, R21, R23, R5, R13, R11, R25, R39]
+rules:
+  - private-links
+  - pull-request-commits
+  - isinstance-guards
+  - truthiness
+  - bare-return
+  - bulk-imports
+  - function-level-imports
+  - broad-exceptions
+  - async-functions
+  - replay-checkpoints
+  - module-names
+  - parent-relative-imports
 
 exclude: [tests/fixtures/**, uv.lock]
 
 exceptions:
   # The tests hold the links the rule must find.
-  R14: [tests/**]
+  private-links: [tests/**]
   # delta.py reads syntax trees of other repositories' files, and plugin.py reads
   # Claude Code's transcript: trust boundaries.
-  rule-3: [src/druks_house_rules/delta.py, src/druks_house_rules/plugin.py]
+  isinstance-guards: [src/druks_house_rules/delta.py, src/druks_house_rules/plugin.py]
